@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Plati 销量搜索</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --panel-2: #243044;
+      --text: #e7eef8;
+      --muted: #8b9bb4;
+      --accent: #3d9cf0;
+      --accent-hover: #5aadff;
+      --cheap: #1f6f4a;
+      --cheap-border: #2ecc71;
+      --danger: #e74c3c;
+      --border: #2c3a4f;
+      --radius: 12px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(1200px 600px at 10% -10%, #1a3a5c 0%, transparent 50%),
+                  radial-gradient(900px 500px at 100% 0%, #1a4a3a 0%, transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .search-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 12px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-width: 0;
+    }
+
+    label.grow { flex: 1 1 220px; }
+
+    input, select, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 10px 12px;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(61, 156, 240, 0.45);
+      border-color: var(--accent);
+    }
+
+    button {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 10px 20px;
+      white-space: nowrap;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .status {
+      min-height: 1.4em;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .status.error { color: #ff8a80; }
+    .status.ok { color: #81c784; }
+
+    .cheapest {
+      display: none;
+      margin-top: 18px;
+      background: linear-gradient(135deg, #163528 0%, var(--panel) 70%);
+      border: 1px solid var(--cheap-border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .cheapest.show { display: block; }
+    .cheapest .badge {
+      display: inline-block;
+      background: var(--cheap);
+      color: #d8ffe9;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .cheapest h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+    }
+    .cheapest .price {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #7dffa8;
+      margin: 4px 0 10px;
+    }
+    .cheapest .meta {
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .cheapest a {
+      color: var(--accent-hover);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .cheapest a:hover { text-decoration: underline; }
+
+    .table-wrap {
+      margin-top: 18px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      display: none;
+    }
+    .table-wrap.show { display: block; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--panel-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      position: sticky;
+      top: 0;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.top-row {
+      background: rgba(46, 204, 113, 0.08);
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
+    .price-cell {
+      font-weight: 700;
+      color: #9ad4ff;
+      white-space: nowrap;
+    }
+    .title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .title a:hover { color: var(--accent-hover); }
+    .sub {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 2px;
+    }
+    .thumb {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .empty-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    footer {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    footer a { color: var(--accent); }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: -2px;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Plati 销量搜索</h1>
+      <p>搜索 plati.market 商品，在<strong>本次抓取结果内</strong>按销量从高到低排序，并标出样本内销量最高的一条（非全站全局榜）。条数越少越快；相同关键词 2 分钟内走缓存。</p>
+    </header>
+
+    <form class="search-panel" id="searchForm">
+      <div class="row">
+        <label class="grow">
+          关键词（至少 3 个字符）
+          <input id="q" name="q" type="search" placeholder="例如：minecraft / steam wallet" required minlength="3" autofocus />
+        </label>
+        <label>
+          条数（越小越快）
+          <select id="pagesize" name="pagesize">
+            <option value="5" selected>5（更快）</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+          </select>
+        </label>
+        <label>
+          页数
+          <select id="fetch_pages" name="fetch_pages">
+            <option value="1" selected>1（推荐）</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </label>
+        <button type="submit" id="btn">搜索</button>
+      </div>
+    </form>
+
+    <div class="status" id="status"></div>
+
+    <section class="cheapest" id="topCard">
+      <div class="badge">样本内销量最高</div>
+      <h2 id="topTitle"></h2>
+      <div class="price" id="topSold"></div>
+      <div class="meta" id="topMeta"></div>
+      <p style="margin: 12px 0 0"><a id="topLink" href="#" target="_blank" rel="noopener">打开商品页 →</a></p>
+    </section>
+
+    <div class="table-wrap" id="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>商品</th>
+            <th>销量</th>
+            <th>USD</th>
+            <th>RUB</th>
+            <th>卖家</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <footer>
+      数据来自 Plati 公开搜索接口 ·
+      <a href="/docs" target="_blank">API 文档</a>
+    </footer>
+  </div>
+
+  <script>
+    const form = document.getElementById("searchForm");
+    const statusEl = document.getElementById("status");
+    const btn = document.getElementById("btn");
+    const topCard = document.getElementById("topCard");
+    const tableWrap = document.getElementById("tableWrap");
+    const tbody = document.getElementById("tbody");
+
+    function setStatus(text, type) {
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (type ? " " + type : "");
+    }
+
+    function fmt(n) {
+      if (n == null || n === "") return "-";
+      const x = Number(n);
+      if (Number.isNaN(x)) return String(n);
+      return x % 1 === 0 ? String(x) : x.toFixed(2);
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /** 仅允许 http(s) 链接，防止 javascript: 等协议 */
+    function safeUrl(u, fallbackId) {
+      const fallback = "https://plati.market/itm/" + (fallbackId || "");
+      const raw = (u && String(u).trim()) || fallback;
+      try {
+        const parsed = new URL(raw, "https://plati.market");
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          return parsed.href;
+        }
+      } catch (_) { /* fallthrough */ }
+      return fallback;
+    }
+
+    function renderTop(item) {
+      if (!item) {
+        topCard.classList.remove("show");
+        return;
+      }
+      document.getElementById("topTitle").textContent = item.name || item.name_eng || ("#" + item.id);
+      document.getElementById("topSold").textContent =
+        "销量 " + (item.numsold != null ? fmt(item.numsold) : "-");
+      document.getElementById("topMeta").innerHTML =
+        "<span>价格：$" + esc(fmt(item.price_usd)) + "</span>" +
+        "<span>卖家：" + esc(item.seller_name || "-") + "</span>" +
+        "<span>评分：" + esc(item.seller_rating != null ? fmt(item.seller_rating) : "-") + "</span>" +
+        "<span>RUB " + esc(fmt(item.price_rur)) + " · EUR " + esc(fmt(item.price_eur)) + "</span>";
+      const link = document.getElementById("topLink");
+      link.href = safeUrl(item.url, item.id);
+      topCard.classList.add("show");
+    }
+
+    function renderTable(items, topId) {
+      tbody.innerHTML = "";
+      if (!items || !items.length) {
+        tableWrap.classList.remove("show");
+        return;
+      }
+      for (const it of items) {
+        const tr = document.createElement("tr");
+        if (topId != null && it.id === topId) tr.className = "top-row";
+        const href = safeUrl(it.url, it.id);
+        const img = it.image
+          ? `<img class="thumb" src="${esc(it.image)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'empty-thumb'}))" />`
+          : `<div class="empty-thumb"></div>`;
+        const title = it.name || it.name_eng || ("#" + it.id);
+        const eng = it.name_eng && it.name_eng !== it.name
+          ? `<div class="sub">${esc(it.name_eng)}</div>` : "";
+        tr.innerHTML = `
+          <td>${img}</td>
+          <td class="title">
+            <a href="${esc(href)}" target="_blank" rel="noopener">${esc(title)}</a>
+            ${eng}
+          </td>
+          <td class="price-cell">${esc(it.numsold != null ? it.numsold : "-")}</td>
+          <td>$${esc(fmt(it.price_usd))}</td>
+          <td>${esc(fmt(it.price_rur))}</td>
+          <td>${esc(it.seller_name || "-")}<div class="sub">评分 ${esc(it.seller_rating != null ? fmt(it.seller_rating) : "-")}</div></td>
+        `;
+        tbody.appendChild(tr);
+      }
+      tableWrap.classList.add("show");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = document.getElementById("q").value.trim();
+      const pagesize = document.getElementById("pagesize").value;
+      const fetch_pages = document.getElementById("fetch_pages").value;
+
+      if (q.length < 3) {
+        setStatus("关键词至少 3 个字符", "error");
+        return;
+      }
+
+      btn.disabled = true;
+      setStatus("", "");
+      topCard.classList.remove("show");
+      tableWrap.classList.remove("show");
+
+      const t0 = performance.now();
+      let tick = null;
+      const paintWait = () => {
+        const sec = ((performance.now() - t0) / 1000).toFixed(1);
+        statusEl.innerHTML =
+          `<span class="spinner"></span>搜索中… ${sec}s（条数少更快；重复搜索走缓存）`;
+      };
+      paintWait();
+      tick = setInterval(paintWait, 200);
+
+      const params = new URLSearchParams({ q, pagesize, fetch_pages });
+      try {
+        const res = await fetch("/api/search?" + params.toString());
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          let msg = data.error || data.detail || ("请求失败 HTTP " + res.status);
+          if (typeof msg !== "string") msg = JSON.stringify(msg);
+          if (data.detail && typeof data.detail === "string" && data.error) {
+            msg = data.error + " — " + data.detail;
+          }
+          setStatus(msg + "。可改小「条数」后重试，或换更具体关键词。", "error");
+          return;
+        }
+        const items = data.items || [];
+        const top = data.top;
+        if (!items.length) {
+          setStatus("没有找到商品", "error");
+          renderTop(null);
+          renderTable([]);
+          return;
+        }
+        const clientMs = Math.round(performance.now() - t0);
+        const serverMs = data.elapsed_ms != null ? data.elapsed_ms : clientMs;
+        const cacheTag = data.cached ? "缓存命中" : "实时请求";
+        setStatus(
+          `「${data.query}」· ${cacheTag} · 服务端 ${serverMs}ms · 页面 ${clientMs}ms · 返回 ${data.fetched} 条 / 上游约 ${data.total_upstream} · 样本内销量降序`,
+          "ok"
+        );
+        renderTop(top);
+        renderTable(items, top ? top.id : null);
+      } catch (err) {
+        setStatus("网络错误：" + (err.message || err), "error");
+      } finally {
+        if (tick) clearInterval(tick);
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
